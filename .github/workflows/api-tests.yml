@@ -1,0 +1,37 @@
+name: API tests
+
+# Тесты запускаются при каждом push, раз в день и вручную (кнопка Run workflow)
+on:
+  push:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 6 * * *"
+
+jobs:
+  newman:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Скачать код репозитория
+        uses: actions/checkout@v4
+
+      - name: Установить Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Установить Newman
+        run: npm install -g newman
+
+      - name: Запустить коллекцию Postman
+        run: |
+          mkdir -p reports
+          newman run JSONPlaceholder.postman_collection.json \
+            --reporters cli,junit \
+            --reporter-junit-export reports/junit-report.xml
+
+      - name: Сохранить отчёт
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: newman-report
+          path: reports/
